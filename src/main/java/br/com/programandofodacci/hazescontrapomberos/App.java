@@ -1,13 +1,11 @@
 package br.com.programandofodacci.hazescontrapomberos;
 
 import br.com.programandofodacci.hazescontrapomberos.utils.AlterFX;
-import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import static com.almasb.fxgl.dsl.FXGL.*;
 import javafx.scene.Cursor;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.stage.Stage;
 import javafx.application.Platform;
 import br.com.programandofodacci.hazescontrapomberos.utils.CRL;
 import com.almasb.fxgl.app.GameApplication;
@@ -18,6 +16,8 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.image.Image;
 import javafx.scene.layout.VBox;
+import com.almasb.fxgl.app.scene.FXGLMenu;
+import com.almasb.fxgl.app.scene.SceneFactory;
 
 /**
  * JavaFX App
@@ -58,6 +58,7 @@ public class App extends GameApplication {
         double y = (getAppHeight() - 220) / 2;
         
         addUINode(menuPincipal, x, y);
+        
     }
 
     
@@ -68,15 +69,9 @@ public class App extends GameApplication {
         gs.setTitle("Hazes Contra Pomberos");
         gs.setVersion("1.0");
         
+        gs.setMainMenuEnabled(true);
+        
     }
-    
-    
-    
-//    public void start(Stage stage) throws IOException {;
-//        scene = new Scene(loadFXML("menus/primary"), 640, 480);
-//        stage.setScene(scene);
-//        stage.show();
-//    }
 
     static void setRoot(String fxml) throws IOException {
         scene.setRoot(loadFXML(fxml));
