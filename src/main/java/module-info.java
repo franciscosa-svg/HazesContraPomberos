@@ -11,6 +11,7 @@ module br.com.programandofodacci.hazescontrapomberos {
     requires org.apache.logging.log4j;
     requires com.almasb.fxgl.all;
     requires com.gluonhq.attach.util;
+    requires com.gluonhq.attach.audio;
     
     opens br.com.programandofodacci.hazescontrapomberos to javafx.fxml;
     opens br.com.programandofodacci.hazescontrapomberos.models to br.com.programandofodacci.hazescontrapomberos, com.google.gson;

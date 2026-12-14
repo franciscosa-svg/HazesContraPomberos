@@ -38,7 +38,7 @@ public class App extends GameApplication {
     protected void initUI() {
         CRL.setDebugLog("INICIANDO MENU PRINCIPAL");
         Image imgTitulo = new Image(
-            getClass().getResource("/br/com/programandofodacci/hazescontrapomberos/imagens").toString()
+            getClass().getResource("/br/com/programandofodacci/hazescontrapomberos/imagens").toExternalForm()
         );
         
         Button jogar = AFX.botaoDinamico("BotaoGenerico.png", "JOGAR");
@@ -52,10 +52,10 @@ public class App extends GameApplication {
         menuPincipal = new VBox(10, new Node[]{jogar, opc});
         menuPincipal.setAlignment(Pos.CENTER);
         
-        menuPincipal.setPrefSize(300, 220);
+        menuPincipal.setPrefSize(600, 200);
 
-        double x = (getAppWidth() - 300) / 2;
-        double y = (getAppHeight() - 220) / 2;
+        double x = (getAppWidth() - 600) / 2;
+        double y = (getAppHeight() - 200) / 2;
         
         addUINode(menuPincipal, x, y);
         
@@ -69,7 +69,7 @@ public class App extends GameApplication {
         gs.setTitle("Hazes Contra Pomberos");
         gs.setVersion("1.0");
         
-        gs.setMainMenuEnabled(true);
+        gs.setMainMenuEnabled(false);
         
     }
 
