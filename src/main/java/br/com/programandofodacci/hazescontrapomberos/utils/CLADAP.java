@@ -204,4 +204,8 @@ public class CLADAP {
 
         return nomes;
     }
+    
+    public String formatarCaminho(String local){
+        return Paths.get(local).toString();
+    }
 }

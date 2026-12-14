@@ -30,4 +30,5 @@ public class CRL {
     public static void setErrorLog(String msg){
         LOGGER.error(msg);
     }
+    
 }
