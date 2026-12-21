@@ -1,34 +1,30 @@
 package br.com.programandofodacci.hazescontrapomberos;
 
 import br.com.programandofodacci.hazescontrapomberos.utils.AlterFX;
-import javafx.fxml.FXMLLoader;
-import static com.almasb.fxgl.dsl.FXGL.*;
-import javafx.scene.Cursor;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
-import javafx.application.Platform;
+import br.com.programandofodacci.hazescontrapomberos.utils.CLADAP;
+import br.com.programandofodacci.hazescontrapomberos.utils.Controle;
 import br.com.programandofodacci.hazescontrapomberos.utils.CRL;
+import br.com.programandofodacci.hazescontrapomberos.controllers.OpcoesDeJogo;
+import com.studiohartman.jamepad.ControllerState;
+import static com.almasb.fxgl.dsl.FXGL.*;
 import com.almasb.fxgl.app.GameApplication;
 import com.almasb.fxgl.app.GameSettings;
-import java.io.IOException;
+import javafx.application.Platform;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
-import javafx.scene.control.Button;
+import javafx.scene.Cursor;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import com.almasb.fxgl.app.scene.FXGLMenu;
-import com.almasb.fxgl.app.scene.SceneFactory;
 
-/**
- * JavaFX App
- */
 public class App extends GameApplication {
-    private static VBox menuPincipal;
-    private static Scene scene;
-    private static final  AlterFX AFX = new AlterFX();
+    private static final AlterFX AFX = new AlterFX();
+    private static final CLADAP AP = new CLADAP();
+    private static final Controle CONTROLE = new Controle();
+    private static final OpcoesDeJogo OPCOES = new OpcoesDeJogo();
 
-
-    
     @Override
     protected void initGame() {
         CRL.setInfoLog("INICIANDO JOGO");
@@ -37,81 +33,65 @@ public class App extends GameApplication {
     @Override
     protected void initUI() {
         CRL.setDebugLog("INICIANDO MENU PRINCIPAL");
-        Image imgTitulo = new Image(
-            getClass().getResource("/br/com/programandofodacci/hazescontrapomberos/imagens").toExternalForm()
+
+        Image imagemTitulo = new Image(getClass().getResourceAsStream(
+            "/br/com/programandofodacci/hazescontrapomberos/imagens/titulo.png"
+        ));
+        ImageView titulo = new ImageView(imagemTitulo);
+        titulo.setFitWidth(440);
+        titulo.setFitHeight(160);
+        titulo.setPreserveRatio(true);
+        titulo.setSmooth(true);
+
+        Label aviso = new Label();
+        aviso.getStyleClass().add("game-notice");
+
+        VBox menuPrincipal = new VBox(18);
+        menuPrincipal.setAlignment(Pos.CENTER);
+        AFX.configurarMenu(menuPrincipal, titulo, aviso, OPCOES, CONTROLE);
+
+        Pane cenario = AFX.criarCenario(getAppWidth(), getAppHeight());
+        StackPane fundo = new StackPane(cenario, menuPrincipal);
+        fundo.setPrefSize(getAppWidth(), getAppHeight());
+        fundo.getStyleClass().add("menu-root");
+        fundo.getStylesheets().add(getClass().getResource(
+            "/br/com/programandofodacci/hazescontrapomberos/menus/menu.css"
+        ).toExternalForm());
+        addUINode(fundo, 0, 0);
+        AFX.iniciarCSSFX();
+        CONTROLE.iniciar(acao -> {
+            switch (acao) {
+                case CIMA -> AFX.moverSelecao(-1);
+                case BAIXO -> AFX.moverSelecao(1);
+                case CONFIRMAR -> AFX.confirmarSelecao();
+                case VOLTAR -> AFX.voltarComControle();
+            }
+        }, AFX::atualizarEstadoControle);
+        Runtime.getRuntime().addShutdownHook(
+            new Thread(CONTROLE::parar, "encerrar-controle")
         );
-        
-        Button jogar = AFX.botaoDinamico("BotaoGenerico.png", "JOGAR");
-        Button opc = AFX.botaoDinamico("BotaoGenerico.png", "OPÇÕES");
-        Platform.runLater(
-            () -> {
-                getGameScene().
-                    setCursor(Cursor.DEFAULT);
-            });
-        
-        menuPincipal = new VBox(10, new Node[]{jogar, opc});
-        menuPincipal.setAlignment(Pos.CENTER);
-        
-        menuPincipal.setPrefSize(600, 200);
 
-        double x = (getAppWidth() - 600) / 2;
-        double y = (getAppHeight() - 200) / 2;
-        
-        addUINode(menuPincipal, x, y);
-        
+        Platform.runLater(() -> getGameScene().setCursor(Cursor.DEFAULT));
     }
 
-    
     @Override
-    protected void initSettings(GameSettings gs) {
-        gs.setWidth(1280);
-        gs.setHeight(720);
-        gs.setTitle("Hazes Contra Pomberos");
-        gs.setVersion("1.0");
-        
-        gs.setMainMenuEnabled(false);
-        
+    protected void initSettings(GameSettings settings) {
+        settings.setWidth(1280);
+        settings.setHeight(720);
+        settings.setTitle("Hazes Contra Pomberos");
+        settings.setVersion("1.0");
+        settings.setMainMenuEnabled(false);
     }
 
-    static void setRoot(String fxml) throws IOException {
-        scene.setRoot(loadFXML(fxml));
-    }
-    public static void alterarRoot(String fxml) throws IOException{
-        setRoot(fxml);
-    }
-
-    private static Parent loadFXML(String fxml) throws IOException {
-        FXMLLoader fxmlLoader = new FXMLLoader(App.class.getResource(fxml + ".fxml"));
-        return fxmlLoader.load();
-    }
-
-    public static void setInfo(String texto){
-        CRL.setInfoLog(texto);
-    }
-    public static void setDebug(String texto){
-        CRL.setDebugLog(texto);
-    }
-    public static void setError(String texto){
-        CRL.setErrorLog(texto);
-    }
-    public static void setWarn(String texto){
-        CRL.setWarnLog(texto);
-    }
-    public static void setTrabe(String texto){
-        CRL.setTrabeLog(texto);
-    }
-    
     public static void main(String[] args) {
-        try{
-            for(String arg : args){
+        try {
+            for (String arg : args) {
                 CRL.setDebugLog(arg);
             }
-            CRL.setInfoLog(System.getProperty("user.dir") + "/");
+            CRL.setInfoLog(System.getProperty("user.dir") +  AP.formatarCaminho("/"));
             launch(args);
-        }
-        catch(Exception e){
+        } catch (Exception e) {
             CRL.setErrorLog(e.getMessage());
         }
     }
-
 }

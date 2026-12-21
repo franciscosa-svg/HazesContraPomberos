@@ -10,67 +10,105 @@
         <maven.compiler.target>26</maven.compiler.target>
     </properties>
     <dependencies>
+        <!--01-->
         <dependency>
+            
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-core</artifactId>
             <version>1.6.3</version>
         </dependency>
+        
+        <!--02-->
         <dependency>
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
             <version>1.6.3</version>
         </dependency>
 
+        <!--03-->
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
             <version>2.0.18</version>
         </dependency>
 
+        <!--04-->
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp-jvm</artifactId>
             <version>5.5.0</version>
         </dependency>
 
+        <!--05-->
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>5.5.1</version>
         </dependency>
-
+        
+        <!--06-->
         <dependency>
             <groupId>com.studiohartman</groupId>
             <artifactId>jamepad</artifactId>
             <version>2.30.0.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/libs/jamepad-2.30.0.0.jar</systemPath>
         </dependency>
 
+        <!--07-->
         <dependency>
             <groupId>com.github.stefanofornari</groupId>
             <artifactId>preferencesfx</artifactId>
             <version>26.0.5</version>
         </dependency>
 
+        <!--08-->
         <dependency>
             <groupId>fr.brouillard.oss</groupId>
             <artifactId>cssfx</artifactId>
             <version>11.5.1</version>
         </dependency>
 
+        <!--09-->
         <dependency>
             <groupId>org.fxmisc.undo</groupId>
             <artifactId>undofx</artifactId>
             <version>2.1.1</version>
         </dependency>
 
+        <!--10-->
         <dependency>
             <groupId>com.github.almasb</groupId>
             <artifactId>fxgl</artifactId>
             <version>17.3</version>
         </dependency>
-
+        
+        <!--11-->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.4</version>
+        </dependency>
+        
+        <!--12-->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+            <version>1.86</version>
+        </dependency>
+        
+        <!--13-->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcutil-jdk18on</artifactId>
+            <version>1.86</version>
+        </dependency>
+        
+        <!--14-->
+        <dependency>
+            <groupId>io.github.mkpaz</groupId>
+            <artifactId>atlantafx-base</artifactId>
+            <version>2.1.0</version>
+        </dependency>
+        
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
