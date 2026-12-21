@@ -1,16 +1,21 @@
 package br.com.programandofodacci.hazescontrapomberos.utils;
 
 import br.com.programandofodacci.hazescontrapomberos.models.Planta;
+import br.com.programandofodacci.hazescontrapomberos.models.Disparajao;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.layout.StackPane;
 
 /** Cartão de seleção desenhado sobre a textura de slot enviada para o jogo. */
 public final class CartaoPlanta extends Button {
     private static final String IMGS = "/br/com/programandofodacci/hazescontrapomberos/imagens/";
+    private final Rectangle preenchimentoRecarga = new Rectangle(64, 0,
+            Color.color(0.04, 0.06, 0.04, 0.68));
 
     public CartaoPlanta(Planta planta, Runnable aoSelecionar) {
         ImageView moldura = new ImageView(new Image(
@@ -19,9 +24,14 @@ public final class CartaoPlanta extends Button {
         moldura.setFitHeight(64);
         moldura.setSmooth(false);
 
-        Image imagemPlanta = planta instanceof br.com.programandofodacci.hazescontrapomberos.models.AcaiZeiro
-                ? SpriteAcaiZeiro.imagem()
-                : new Image(getClass().getResourceAsStream(IMGS + planta.getImg()));
+        Image imagemPlanta;
+        if (planta instanceof br.com.programandofodacci.hazescontrapomberos.models.AcaiZeiro) {
+            imagemPlanta = SpriteAcaiZeiro.imagem();
+        } else if (planta instanceof Disparajao) {
+            imagemPlanta = SpriteDisparajao.planta();
+        } else {
+            imagemPlanta = new Image(getClass().getResourceAsStream(IMGS + planta.getImg()));
+        }
         ImageView icone = new ImageView(imagemPlanta);
         icone.setFitWidth(42);
         icone.setFitHeight(42);
@@ -30,7 +40,9 @@ public final class CartaoPlanta extends Button {
 
         Label custo = new Label(String.valueOf(planta.getCusto()));
         custo.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: black;");
-        StackPane conteudo = new StackPane(moldura, icone, custo);
+        preenchimentoRecarga.setMouseTransparent(true);
+        preenchimentoRecarga.setVisible(false);
+        StackPane conteudo = new StackPane(moldura, icone, custo, preenchimentoRecarga);
         StackPane.setAlignment(icone, Pos.TOP_CENTER);
         icone.setTranslateY(1);
         StackPane.setAlignment(custo, Pos.BOTTOM_CENTER);
@@ -39,5 +51,13 @@ public final class CartaoPlanta extends Button {
         setAccessibleText(planta.getNome() + ", custo " + planta.getCusto());
         setStyle("-fx-background-color: transparent; -fx-padding: 0;");
         setOnAction(evento -> aoSelecionar.run());
+    }
+
+    /** Escurece o cartão durante a recarga e revela a planta de baixo para cima. */
+    public void setProgressoRecarga(double progresso) {
+        double altura = 64 * (1 - Math.max(0, Math.min(1, progresso)));
+        preenchimentoRecarga.setHeight(altura);
+        preenchimentoRecarga.setTranslateY(altura / 2 - 32);
+        preenchimentoRecarga.setVisible(altura > 0);
     }
 }

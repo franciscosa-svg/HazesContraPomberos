@@ -28,7 +28,8 @@ module br.com.programandofodacci.hazescontrapomberos {
 
     opens br.com.programandofodacci.hazescontrapomberos to javafx.fxml;
     opens br.com.programandofodacci.hazescontrapomberos.models to br.com.programandofodacci.hazescontrapomberos, com.google.gson;
-    opens br.com.programandofodacci.hazescontrapomberos.controllers to br.com.programandofodacci.hazescontrapomberos;
+    opens br.com.programandofodacci.hazescontrapomberos.controllers
+            to br.com.programandofodacci.hazescontrapomberos, com.google.gson;
     exports br.com.programandofodacci.hazescontrapomberos;
     exports br.com.programandofodacci.hazescontrapomberos.controllers;
     exports br.com.programandofodacci.hazescontrapomberos.models;

@@ -64,9 +64,25 @@ public final class PlantaController {
         return (int) Math.ceil((double) restante / TimeUnit.SECONDS.toNanos(1));
     }
 
+    /** Progresso da recarga entre 0 (acabou de plantar) e 1 (pronta). */
+    public double getProgressoRecarga(Planta planta) {
+        if (planta == null || planta.getCooldownPlantioSegundos() <= 0) return 1;
+        long total = TimeUnit.SECONDS.toNanos(planta.getCooldownPlantioSegundos());
+        long restante = proximoPlantio.getOrDefault(planta.getNome(), 0L) - System.nanoTime();
+        if (restante <= 0) return 1;
+        return Math.max(0, Math.min(1, 1.0 - (double) restante / total));
+    }
+
     public Planta getPlanta(int linha, int coluna) {
         validarPosicao(linha, coluna);
         return tabuleiro[linha][coluna];
+    }
+
+    /** Restaura do save sem descontar recursos nem iniciar o cooldown de plantio. */
+    public void restaurarPlanta(int linha, int coluna, Planta planta) {
+        validarPosicao(linha, coluna);
+        if (planta == null) return;
+        tabuleiro[linha][coluna] = planta.novaInstancia();
     }
 
     public void remover(int linha, int coluna) {
@@ -83,6 +99,16 @@ public final class PlantaController {
             throw new IllegalArgumentException("A quantidade de recursos não pode ser negativa.");
         }
         recursos += quantidade;
+    }
+
+    /** Restaura um ponto de controle e limpa o tabuleiro da tentativa atual. */
+    public void restaurarEstado(int recursosRestaurados) {
+        for (int linha = 0; linha < LINHAS; linha++) {
+            java.util.Arrays.fill(tabuleiro[linha], null);
+        }
+        proximoPlantio.clear();
+        selecionada = null;
+        recursos = Math.max(0, recursosRestaurados);
     }
 
     public Planta getSelecionada() {

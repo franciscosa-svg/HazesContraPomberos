@@ -1,0 +1,42 @@
+{
+  "versao": 1,
+  "slots": [
+    {
+      "numero": 1,
+      "apelido": "Jogador",
+      "dificuldade": "",
+      "onda": 1,
+      "recursos": 0
+    },
+    {
+      "numero": 2,
+      "apelido": "Jogador",
+      "dificuldade": "",
+      "onda": 1,
+      "recursos": 0
+    },
+    {
+      "numero": 3,
+      "apelido": "Jogador",
+      "dificuldade": "",
+      "onda": 1,
+      "recursos": 0
+    },
+    {
+      "numero": 4,
+      "apelido": "Jogador",
+      "dificuldade": "",
+      "onda": 1,
+      "recursos": 0
+    },
+    {
+      "numero": 5,
+      "criadoEm": "2026-12-21T17:46:57.152029600Z",
+      "apelido": "Jogador",
+      "dificuldade": "DIFÍCIL",
+      "onda": 17,
+      "recursos": 100,
+      "plantas": "000000000AD0000000000000000000000000000000000"
+    }
+  ]
+}

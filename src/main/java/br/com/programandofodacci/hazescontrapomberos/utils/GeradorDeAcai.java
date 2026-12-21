@@ -17,8 +17,13 @@ public final class GeradorDeAcai {
     }
 
     public void iniciar(Pane camada, double x, double y, IntConsumer aoColetar) {
+        iniciar(camada, x, y, aoColetar, true);
+    }
+
+    public void iniciar(Pane camada, double x, double y, IntConsumer aoColetar,
+            boolean gerarImediatamente) {
         parar();
-        new AcaiColetavel(camada, x, y, aoColetar);
+        if (gerarImediatamente) new AcaiColetavel(camada, x, y, aoColetar);
         geracao = new Timeline(new KeyFrame(
                 Duration.seconds(planta.getIntervaloGeracaoSegundos()),
                 evento -> new AcaiColetavel(camada, x, y, aoColetar)));

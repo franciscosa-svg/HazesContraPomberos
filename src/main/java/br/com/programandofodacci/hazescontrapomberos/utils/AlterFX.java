@@ -19,6 +19,8 @@ import javafx.scene.Group;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ScrollPane;
@@ -378,7 +380,15 @@ public class AlterFX {
             textoSlot.setFont(Font.font("ARIAL", FontWeight.BOLD, 18));
             slot.setOnAction(evento -> selecionarSave(numero));
             slots[i - 1] = slot;
-            lista.getChildren().add(slot);
+            Button excluir = new Button("EXCLUIR");
+            excluir.setPrefSize(92, 44);
+            excluir.setDisable(criadoEm.isEmpty());
+            excluir.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: white; "
+                    + "-fx-background-color: #9e332d; -fx-border-color: #4b271c; -fx-border-width: 3;");
+            excluir.setOnAction(evento -> confirmarExclusaoSave(numero));
+            HBox linhaSlot = new HBox(6, slot, excluir);
+            linhaSlot.setAlignment(Pos.CENTER);
+            lista.getChildren().add(linhaSlot);
         }
 
         Button voltar = botaoDinamico("BotaoGenerico.png", "VOLTAR");
@@ -387,6 +397,21 @@ public class AlterFX {
         Button[] botoes = java.util.Arrays.copyOf(slots, slots.length + 1);
         botoes[slots.length] = voltar;
         registrarBotoes(botoes);
+    }
+
+    private void confirmarExclusaoSave(int slot) {
+        Alert confirmacao = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmacao.setTitle("Excluir save");
+        confirmacao.setHeaderText("Excluir o slot " + slot + "?");
+        confirmacao.setContentText("O apelido, a dificuldade e o progresso deste slot serão apagados.");
+        if (menuPrincipal.getScene() != null && menuPrincipal.getScene().getWindow() != null) {
+            confirmacao.initOwner(menuPrincipal.getScene().getWindow());
+        }
+        if (confirmacao.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+            gerenciadorDeSaves.excluir(slot);
+            aviso.setText("Slot " + slot + " excluído.");
+            mostrarSaves();
+        }
     }
 
     private void selecionarSave(int slot) {
@@ -475,14 +500,17 @@ public class AlterFX {
 
     private void mostrarFase() {
         pagina = Pagina.FASE;
-        if (faseAtual != null) faseAtual.encerrar();
+        // Fases encerradas já salvaram ao sair. Não chamar encerrar de novo:
+        // o slot antigo pode ter sido excluído e reutilizado desde então.
+        faseAtual = null;
         int recursosIniciais = switch (gerenciadorDeSaves.getDificuldade(slotAtual)) {
-            case "FÁCIL" -> 150;
-            case "DIFÍCIL" -> 75;
-            default -> 100;
+            case "FÁCIL" -> 250;
+            case "DIFÍCIL" -> 175;
+            default -> 200;
         };
         faseAtual = new FaseInicial(larguraCenario, alturaCenario, recursosIniciais,
-                preferencias, () -> {
+                preferencias, gerenciadorDeSaves, slotAtual, () -> {
+                    faseAtual = null;
                     pagina = Pagina.SAVES;
                     mostrarSaves();
                 });
@@ -745,6 +773,7 @@ public class AlterFX {
         teclaCaptura = null;
         if (pagina == Pagina.FASE) {
             if (faseAtual != null) faseAtual.encerrar();
+            faseAtual = null;
             mostrarSaves();
         } else if (pagina == Pagina.SAVES || pagina == Pagina.CATEGORIAS) {
             mostrarMenu();

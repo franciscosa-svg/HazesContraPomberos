@@ -3,6 +3,8 @@ package br.com.programandofodacci.hazescontrapomberos.utils;
 import br.com.programandofodacci.hazescontrapomberos.models.Acai;
 import java.util.function.IntConsumer;
 import javafx.animation.Interpolator;
+import javafx.animation.FadeTransition;
+import javafx.animation.PauseTransition;
 import javafx.animation.ScaleTransition;
 import javafx.animation.SequentialTransition;
 import javafx.animation.TranslateTransition;
@@ -19,6 +21,7 @@ public final class AcaiColetavel extends ImageView {
             "/br/com/programandofodacci/hazescontrapomberos/imagens/acaiZeiro.png";
     private static final double ALTURA_QUEDA = 54;
     private final Acai acai = new Acai();
+    private SequentialTransition ciclo;
 
     public AcaiColetavel(Pane camada, double x, double y, IntConsumer aoColetar) {
         super(new Image(AcaiColetavel.class.getResourceAsStream(IMAGEM)));
@@ -42,12 +45,19 @@ public final class AcaiColetavel extends ImageView {
         TranslateTransition cair = new TranslateTransition(Duration.millis(650), this);
         cair.setByY(ALTURA_QUEDA);
         cair.setInterpolator(Interpolator.EASE_IN);
-        new SequentialTransition(crescer, cair).play();
+
+        PauseTransition tempoParaColetar = new PauseTransition(Duration.seconds(15));
+        FadeTransition desaparecer = new FadeTransition(Duration.seconds(1.5), this);
+        desaparecer.setToValue(0);
+        desaparecer.setOnFinished(fim -> camada.getChildren().remove(this));
+        ciclo = new SequentialTransition(crescer, cair, tempoParaColetar, desaparecer);
+        ciclo.play();
     }
 
     private void coletar(Pane camada, IntConsumer aoColetar, MouseEvent evento) {
         int valor = acai.coletar();
         if (valor > 0) aoColetar.accept(valor);
+        if (ciclo != null) ciclo.stop();
         camada.getChildren().remove(this);
         evento.consume();
     }
