@@ -1,6 +1,7 @@
 module br.com.programandofodacci.hazescontrapomberos {
     requires javafx.controls;
     requires javafx.fxml;
+    requires javafx.media;
     requires java.prefs;
 
     requires fr.brouillard.oss.cssfx;
@@ -31,5 +32,6 @@ module br.com.programandofodacci.hazescontrapomberos {
     exports br.com.programandofodacci.hazescontrapomberos;
     exports br.com.programandofodacci.hazescontrapomberos.controllers;
     exports br.com.programandofodacci.hazescontrapomberos.models;
+    exports br.com.programandofodacci.hazescontrapomberos.models.enums;
     exports br.com.programandofodacci.hazescontrapomberos.utils;
 }

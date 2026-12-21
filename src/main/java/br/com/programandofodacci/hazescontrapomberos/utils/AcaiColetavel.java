@@ -1,0 +1,54 @@
+package br.com.programandofodacci.hazescontrapomberos.utils;
+
+import br.com.programandofodacci.hazescontrapomberos.models.Acai;
+import java.util.function.IntConsumer;
+import javafx.animation.Interpolator;
+import javafx.animation.ScaleTransition;
+import javafx.animation.SequentialTransition;
+import javafx.animation.TranslateTransition;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
+import javafx.util.Duration;
+
+/** Açaí recortado do sprite original; cresce, cai e pode ser coletado. */
+public final class AcaiColetavel extends ImageView {
+    private static final String IMAGEM =
+            "/br/com/programandofodacci/hazescontrapomberos/imagens/acaiZeiro.png";
+    private static final double ALTURA_QUEDA = 54;
+    private final Acai acai = new Acai();
+
+    public AcaiColetavel(Pane camada, double x, double y, IntConsumer aoColetar) {
+        super(new Image(AcaiColetavel.class.getResourceAsStream(IMAGEM)));
+        setViewport(new Rectangle2D(51, 132, 21, 20));
+        setFitWidth(34);
+        setFitHeight(32);
+        setPreserveRatio(false);
+        setSmooth(false);
+        setLayoutX(x);
+        setLayoutY(y - ALTURA_QUEDA);
+        setOnMouseClicked(evento -> coletar(camada, aoColetar, evento));
+        camada.getChildren().add(this);
+
+        ScaleTransition crescer = new ScaleTransition(Duration.millis(500), this);
+        crescer.setFromX(0.25);
+        crescer.setFromY(0.25);
+        crescer.setToX(1);
+        crescer.setToY(1);
+        crescer.setInterpolator(Interpolator.EASE_OUT);
+
+        TranslateTransition cair = new TranslateTransition(Duration.millis(650), this);
+        cair.setByY(ALTURA_QUEDA);
+        cair.setInterpolator(Interpolator.EASE_IN);
+        new SequentialTransition(crescer, cair).play();
+    }
+
+    private void coletar(Pane camada, IntConsumer aoColetar, MouseEvent evento) {
+        int valor = acai.coletar();
+        if (valor > 0) aoColetar.accept(valor);
+        camada.getChildren().remove(this);
+        evento.consume();
+    }
+}

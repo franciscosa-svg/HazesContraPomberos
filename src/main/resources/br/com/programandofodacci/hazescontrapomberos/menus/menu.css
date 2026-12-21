@@ -1,5 +1,5 @@
 .menu-root {
-    -fx-background-color: linear-gradient(to bottom, #8bd5ff, #e7f6ff);
+    -fx-background-color: #709ad1;
 }
 
 .game-notice {
@@ -63,3 +63,32 @@
     -fx-border-width: 3;
     -fx-font-size: 15px;
 }
+
+.story-scroll,
+.story-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.story-scroll .scroll-bar:vertical {
+    -fx-background-color: rgba(26, 57, 29, 0.8);
+    -fx-pref-width: 14px;
+}
+
+.story-scroll .scroll-bar:vertical .thumb {
+    -fx-background-color: #b98243;
+    -fx-background-radius: 5px;
+    -fx-border-color: #e4bc78;
+    -fx-border-radius: 5px;
+}
+
+.story-scroll .scroll-bar:vertical .track {
+    -fx-background-color: rgba(20, 43, 24, 0.75);
+    -fx-background-radius: 5px;
+}
+
+.story-scroll .scroll-bar .increment-button,
+.story-scroll .scroll-bar .decrement-button {
+    -fx-pref-height: 0;
+    -fx-opacity: 0;
+}
+

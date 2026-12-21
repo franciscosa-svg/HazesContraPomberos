@@ -1,5 +1,6 @@
 package br.com.programandofodacci.hazescontrapomberos.models;
 import br.com.programandofodacci.hazescontrapomberos.models.enums.Estados;
+import br.com.programandofodacci.hazescontrapomberos.models.enums.TipoPlanta;
 public class Planta {
     protected String nome;
     protected int vida;
@@ -10,18 +11,27 @@ public class Planta {
     protected int level = 0;
     protected int custoLevel;
     protected int levelMAX = 10;
+    protected TipoPlanta tipo = TipoPlanta.UTILIDADE;
+    protected int cooldownPlantioSegundos;
 
     protected boolean ativa = true;
     //Construtor
     public Planta() {
     }
     public Planta(String nome, int vida, int custo, String img, int defesa, int dano) {
+        this(nome, vida, custo, img, defesa, dano, TipoPlanta.UTILIDADE, 0);
+    }
+
+    public Planta(String nome, int vida, int custo, String img, int defesa, int dano,
+            TipoPlanta tipo, int cooldownPlantioSegundos) {
         this.nome = nome;
         this.vida = vida;
         this.custo = custo;
         this.img = img;
         this.defesa = defesa;
         this.dano = dano;
+        this.tipo = tipo;
+        this.cooldownPlantioSegundos = cooldownPlantioSegundos;
         
         this.custoLevel = custo / 4 + 25;
         
@@ -59,6 +69,21 @@ public class Planta {
     }
     public int getLevelMAX() {
         return levelMAX;
+    }
+    public TipoPlanta getTipo() {
+        return tipo;
+    }
+    public int getCooldownPlantioSegundos() {
+        return cooldownPlantioSegundos;
+    }
+
+    public Planta novaInstancia() {
+        Planta copia = new Planta(nome, vida, custo, img, defesa, dano, tipo, cooldownPlantioSegundos);
+        copia.level = level;
+        copia.custoLevel = custoLevel;
+        copia.levelMAX = levelMAX;
+        copia.ativa = ativa;
+        return copia;
     }
     
     

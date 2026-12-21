@@ -3,6 +3,7 @@ package br.com.programandofodacci.hazescontrapomberos;
 import br.com.programandofodacci.hazescontrapomberos.utils.AlterFX;
 import br.com.programandofodacci.hazescontrapomberos.utils.CLADAP;
 import br.com.programandofodacci.hazescontrapomberos.utils.Controle;
+import br.com.programandofodacci.hazescontrapomberos.utils.MusicaDeJogo;
 import br.com.programandofodacci.hazescontrapomberos.utils.CRL;
 import br.com.programandofodacci.hazescontrapomberos.controllers.OpcoesDeJogo;
 import com.studiohartman.jamepad.ControllerState;
@@ -24,6 +25,7 @@ public class App extends GameApplication {
     private static final CLADAP AP = new CLADAP();
     private static final Controle CONTROLE = new Controle();
     private static final OpcoesDeJogo OPCOES = new OpcoesDeJogo();
+    private static final MusicaDeJogo MUSICA = new MusicaDeJogo(OPCOES);
 
     @Override
     protected void initGame() {
@@ -48,7 +50,7 @@ public class App extends GameApplication {
 
         VBox menuPrincipal = new VBox(18);
         menuPrincipal.setAlignment(Pos.CENTER);
-        AFX.configurarMenu(menuPrincipal, titulo, aviso, OPCOES, CONTROLE);
+        AFX.configurarMenu(menuPrincipal, titulo, aviso, OPCOES, CONTROLE, MUSICA);
 
         Pane cenario = AFX.criarCenario(getAppWidth(), getAppHeight());
         StackPane fundo = new StackPane(cenario, menuPrincipal);
@@ -59,6 +61,7 @@ public class App extends GameApplication {
         ).toExternalForm());
         addUINode(fundo, 0, 0);
         AFX.iniciarCSSFX();
+        MUSICA.iniciar();
         CONTROLE.iniciar(acao -> {
             switch (acao) {
                 case CIMA -> AFX.moverSelecao(-1);

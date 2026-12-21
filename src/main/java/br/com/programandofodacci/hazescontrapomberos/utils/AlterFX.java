@@ -2,6 +2,7 @@ package br.com.programandofodacci.hazescontrapomberos.utils;
 
 import br.com.programandofodacci.hazescontrapomberos.controllers.OpcoesDeJogo;
 import br.com.programandofodacci.hazescontrapomberos.controllers.OpcoesDeJogo.AcaoTeclado;
+import br.com.programandofodacci.hazescontrapomberos.controllers.GerenciadorDeSaves;
 import com.studiohartman.jamepad.ControllerState;
 
 import javafx.animation.FadeTransition;
@@ -20,6 +21,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import fr.brouillard.oss.cssfx.CSSFX;
@@ -42,10 +44,13 @@ import javafx.scene.shape.Polygon;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 
 public class AlterFX {
     private static final String IMGS = "/br/com/programandofodacci/hazescontrapomberos/imagens/";
@@ -54,16 +59,22 @@ public class AlterFX {
     private ImageView titulo;
     private Label aviso;
     private Pane camadaFumaca;
+    private double larguraCenario;
+    private double alturaCenario;
     private Timeline emissorFumaca;
     private List<Button> botoesMenu = List.of();
     private int indiceSelecionado;
     private Pagina pagina = Pagina.MENU;
     private OpcoesDeJogo preferencias;
     private Controle controle;
+    private MusicaDeJogo musica;
+    private final GerenciadorDeSaves gerenciadorDeSaves = new GerenciadorDeSaves();
     private AcaoTeclado teclaCaptura;
     private Label estadoControle;
     private HBox visualControle;
+    private int slotAtual;
     private final Map<String, Label> indicadoresControle = new HashMap<>();
+    private FaseInicial faseAtual;
 
     public Button botaoDinamico(String image, String texto) {
         Image img = new Image(getClass().getResourceAsStream(IMGS + image));
@@ -95,13 +106,26 @@ public class AlterFX {
 
 
     public void configurarMenu(VBox menuPrincipal, ImageView titulo, Label aviso,
-            OpcoesDeJogo preferencias, Controle controle) {
+            OpcoesDeJogo preferencias, Controle controle, MusicaDeJogo musica) {
         this.menuPrincipal = menuPrincipal;
         this.titulo = titulo;
         this.aviso = aviso;
         this.preferencias = preferencias;
         this.controle = controle;
+        this.musica = musica;
         this.controle.setZonaMorta(preferencias.getZonaMortaControle());
+        menuPrincipal.sceneProperty().addListener((observavel, anterior, cena) -> {
+            if (cena != null) {
+                cena.windowProperty().addListener((obsJanela, janelaAnterior, janela) -> {
+                    if (janela instanceof Stage stage) {
+                        stage.setFullScreen(preferencias.isTelaCheia());
+                    }
+                });
+                if (cena.getWindow() instanceof Stage stage) {
+                    stage.setFullScreen(preferencias.isTelaCheia());
+                }
+            }
+        });
         menuPrincipal.setFocusTraversable(true);
         menuPrincipal.addEventFilter(KeyEvent.KEY_PRESSED, this::tratarTecla);
         menuPrincipal.addEventFilter(MouseEvent.MOUSE_PRESSED, this::tratarMouse);
@@ -155,6 +179,8 @@ public class AlterFX {
     public Pane criarCenario(double largura, double altura) {
         Pane cenario = new Pane();
         cenario.setPrefSize(largura, altura);
+        larguraCenario = largura;
+        alturaCenario = altura;
 
         camadaFumaca = new Pane();
         camadaFumaca.setMouseTransparent(true);
@@ -165,18 +191,55 @@ public class AlterFX {
         grupoAviao.setMouseTransparent(true);
 
         cenario.getChildren().addAll(
-            imagemCenaria("montanhasMenu.png", 0, 0, 500, 170, 0, 300, 1280, 174),
+            imagemCenaria("fundoMenuDebug.png", 0, 0, 500, 170, 0, 242, 1408, 478),
             grupoAviao,
-            imagemCenaria("gramado.png", 0, 74, 500, 96, 0, 474, 1_280, 246),
-            imagemCenaria("arvores.png", 107, 0, 55, 51, 235, 370, 160, 148),
-            imagemCenaria("arvores.png", 218, 0, 25, 50, 625, 393, 75, 150),
-            imagemCenaria("arvores.png", 415, 0, 50, 51, 890, 331, 165, 168),
-            imagemCenaria("cerca.png", 0, 40, 487, 34, 0, 408, 1280, 90),
-            imagemCenaria("celeiro.png", 0, 0, 77, 143, 0, 385, 175, 289)
+            criarGradeMapa(),
+            imagemCenaria("arvores.png", 107, 0, 55, 51, 225, 278, 180, 174),
+            imagemCenaria("arvores.png", 218, 0, 25, 50, 620, 298, 95, 154),
+            imagemCenaria("arvores.png", 415, 0, 50, 51, 885, 248, 195, 204)
         );
         iniciarRastroFumaca();
         cenario.setMouseTransparent(true);
         return cenario;
+    }
+
+    private Canvas criarGradeMapa() {
+        double y = preferencias.getGradeInicioY();
+        double largura = larguraCenario;
+        double fim = Math.max(y + 20, Math.min(alturaCenario, preferencias.getGradeFimY()));
+        double altura = fim - y;
+        Canvas grade = new Canvas(largura, altura);
+        grade.setLayoutY(y);
+        grade.setMouseTransparent(true);
+        grade.setVisible(true);
+
+        GraphicsContext gc = grade.getGraphicsContext2D();
+        double[] profundidadeLinhas = {0, 0.14, 0.31, 0.52, 0.75, 1};
+        double proporcaoTopo = preferencias.getGradeLarguraTopo();
+        double proporcaoBase = preferencias.getGradeLarguraBase();
+        gc.setLineWidth(2);
+        gc.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+        for (int linha = 0; linha < 5; linha++) {
+            for (int coluna = 0; coluna < 9; coluna++) {
+                double perto = profundidadeLinhas[linha];
+                double longe = profundidadeLinhas[linha + 1];
+                double yPerto = altura * perto;
+                double yLonge = altura * longe;
+                double larguraPerto = largura * (proporcaoTopo + (proporcaoBase - proporcaoTopo) * perto);
+                double larguraLonge = largura * (proporcaoTopo + (proporcaoBase - proporcaoTopo) * longe);
+                double xEsquerdaPerto = (largura - larguraPerto) / 2 + larguraPerto * coluna / 9.0;
+                double xDireitaPerto = (largura - larguraPerto) / 2 + larguraPerto * (coluna + 1) / 9.0;
+                double xEsquerdaLonge = (largura - larguraLonge) / 2 + larguraLonge * coluna / 9.0;
+                double xDireitaLonge = (largura - larguraLonge) / 2 + larguraLonge * (coluna + 1) / 9.0;
+                double[] xs = {xEsquerdaPerto, xDireitaPerto, xDireitaLonge, xEsquerdaLonge};
+                double[] ys = {yPerto, yPerto, yLonge, yLonge};
+                gc.setFill((linha + coluna) % 2 == 0
+                        ? Color.rgb(34, 177, 76)
+                        : Color.rgb(31, 156, 66));
+                gc.fillPolygon(xs, ys, 4);
+            }
+        }
+        return grade;
     }
 
     private void iniciarRastroFumaca() {
@@ -288,11 +351,144 @@ public class AlterFX {
         Button sair = botaoDinamico("BotaoGenerico.png", "SAIR");
 
         aviso.setText("Controle: direcional/anal\u00F3gico | A/Cross: escolher | B/Circle: voltar");
-        jogar.setOnAction(evento -> aviso.setText("A fase do jogo ainda est\u00E1 sendo criada!"));
+        jogar.setOnAction(evento -> mostrarSaves());
         opcoes.setOnAction(evento -> mostrarOpcoes());
         sair.setOnAction(evento -> javafx.application.Platform.exit());
         registrarBotoes(jogar, opcoes, sair);
         menuPrincipal.getChildren().setAll(titulo, jogar, opcoes, sair, aviso);
+    }
+
+    private void mostrarSaves() {
+        pagina = Pagina.SAVES;
+        menuPrincipal.setSpacing(5);
+        Label cabecalho = criarTituloSecao("ESCOLHA UM SAVE");
+        VBox lista = new VBox(2);
+        lista.setAlignment(Pos.CENTER);
+        Button[] slots = new Button[GerenciadorDeSaves.TOTAL_SLOTS];
+        DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                .withZone(ZoneId.systemDefault());
+
+        for (int i = 1; i <= GerenciadorDeSaves.TOTAL_SLOTS; i++) {
+            final int numero = i;
+            var criadoEm = gerenciadorDeSaves.getCriadoEm(i);
+            String texto = criadoEm.map(data -> "SLOT " + numero + " — SALVO " + formato.format(data).substring(0, 10))
+                    .orElse("SLOT " + numero + " — VAZIO");
+            Button slot = botaoDinamico("BotaoGenerico.png", texto);
+            Text textoSlot = (Text) ((StackPane) slot.getGraphic()).getChildren().get(1);
+            textoSlot.setFont(Font.font("ARIAL", FontWeight.BOLD, 18));
+            slot.setOnAction(evento -> selecionarSave(numero));
+            slots[i - 1] = slot;
+            lista.getChildren().add(slot);
+        }
+
+        Button voltar = botaoDinamico("BotaoGenerico.png", "VOLTAR");
+        voltar.setOnAction(evento -> mostrarMenu());
+        menuPrincipal.getChildren().setAll(titulo, cabecalho, criarPainel(lista), aviso, voltar);
+        Button[] botoes = java.util.Arrays.copyOf(slots, slots.length + 1);
+        botoes[slots.length] = voltar;
+        registrarBotoes(botoes);
+    }
+
+    private void selecionarSave(int slot) {
+        boolean novo = gerenciadorDeSaves.getCriadoEm(slot).isEmpty();
+        if (novo) gerenciadorDeSaves.criar(slot);
+        if (novo || gerenciadorDeSaves.getDificuldade(slot).isBlank()) {
+            mostrarHistoria(slot);
+            return;
+        }
+        slotAtual = slot;
+        mostrarFase();
+    }
+
+    private void mostrarHistoria(int slot) {
+        pagina = Pagina.HISTORIA;
+        slotAtual = slot;
+        menuPrincipal.setSpacing(7);
+        Label cabecalho = criarTituloSecao("PRÓLOGO");
+        TextField apelido = new TextField(gerenciadorDeSaves.getApelido(slot));
+        apelido.setPromptText("Seu nick");
+        apelido.setMaxWidth(520);
+        Label historia = criarTexto(textoHistoria(apelido.getText()));
+        historia.setWrapText(true);
+        historia.setMaxWidth(720);
+        historia.setMinHeight(Region.USE_PREF_SIZE);
+        ScrollPane rolagemHistoria = new ScrollPane(historia);
+        rolagemHistoria.setFitToWidth(true);
+        rolagemHistoria.setPrefViewportHeight(235);
+        rolagemHistoria.setMaxWidth(720);
+        rolagemHistoria.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
+        rolagemHistoria.getStyleClass().add("story-scroll");
+        apelido.textProperty().addListener((observavel, anterior, atual) -> historia.setText(textoHistoria(atual)));
+        Button continuar = botaoDinamico("BotaoGenerico.png", "CONTINUAR");
+        Button voltar = botaoDinamico("BotaoGenerico.png", "VOLTAR");
+        continuar.setOnAction(evento -> {
+            gerenciadorDeSaves.setApelido(slotAtual, apelido.getText());
+            mostrarDificuldades();
+        });
+        voltar.setOnAction(evento -> mostrarSaves());
+        VBox conteudo = new VBox(8, rolagemHistoria, criarTexto("Escolha seu nick:"), apelido, continuar, voltar);
+        conteudo.setAlignment(Pos.CENTER);
+        menuPrincipal.getChildren().setAll(titulo, cabecalho, criarPainel(conteudo));
+        registrarBotoes(continuar, voltar);
+    }
+
+    private String textoHistoria(String apelido) {
+        String nome = apelido == null || apelido.isBlank() ? "Jogador" : apelido.trim();
+        return "REGISTRO DE CAMPANHA — CERRO CORÁ, 1870\n"
+                + "Documento recolhido entre os pertences de um mensageiro. A cópia oficial termina aqui.\n\n"
+                + "Nos últimos dias da Guerra do Paraguai, quando a derrota parecia certa, Solano López ainda se recusava a abandonar a luta. "
+                + "Um mapa levado ao acampamento apontava para uma jazida conhecida nas lendas como o Rádio — um mineral ao qual atribuíam o poder de mudar o destino de uma guerra. "
+                + "López partiu para encontrá-la acompanhado por soldados.\n\n"
+                + "A expedição encontrou a mina tomada por um fungo exposto à radiação. Os primeiros relatos falam de febre, confusão e homens que já não reconheciam os próprios companheiros. "
+                + "Depois, os mortos se levantaram. Soldados e moradores da região — adultos, idosos e crianças — foram alcançados pelo surto. "
+                + "O acampamento caiu, e os registros seguintes foram escondidos.\n\n"
+                + "Agora, " + nome + ", este relato chegou às suas mãos. Descubra como deter o surto. Sobreviva — e não deixe que a história termine aqui.";
+    }
+
+    private void mostrarDificuldades() {
+        pagina = Pagina.DIFICULDADE;
+        menuPrincipal.setSpacing(8);
+        Label cabecalho = criarTituloSecao("ESCOLHA A DIFICULDADE");
+        Label facilNome = criarTexto("Leitininho com Nutella - FÁCIL");
+        Label medioNome = criarTexto("Raiz com a Malvadinha Rasga Toba - MÉDIO");
+        Label dificilNome = criarTexto("Manga dos Monges do Submundo da Casa da Sogra com o Leite de Boi de Mil Anos - DIFÍCIL");
+        dificilNome.setWrapText(true);
+        dificilNome.setMaxWidth(720);
+        Button facil = botaoDinamico("BotaoGenerico.png", "ESCOLHER FÁCIL");
+        Button medio = botaoDinamico("BotaoGenerico.png", "ESCOLHER MÉDIO");
+        Button dificil = botaoDinamico("BotaoGenerico.png", "ESCOLHER DIFÍCIL");
+        Button voltar = botaoDinamico("BotaoGenerico.png", "VOLTAR");
+        facil.setOnAction(evento -> selecionarDificuldade("FÁCIL"));
+        medio.setOnAction(evento -> selecionarDificuldade("MÉDIO"));
+        dificil.setOnAction(evento -> selecionarDificuldade("DIFÍCIL"));
+        voltar.setOnAction(evento -> mostrarHistoria(slotAtual));
+        VBox conteudo = new VBox(5, facilNome, facil, medioNome, medio, dificilNome, dificil, voltar);
+        conteudo.setAlignment(Pos.CENTER);
+        menuPrincipal.getChildren().setAll(titulo, cabecalho, criarPainel(conteudo));
+        registrarBotoes(facil, medio, dificil, voltar);
+    }
+
+    private void selecionarDificuldade(String dificuldade) {
+        gerenciadorDeSaves.setDificuldade(slotAtual, dificuldade);
+        mostrarFase();
+    }
+
+    private void mostrarFase() {
+        pagina = Pagina.FASE;
+        if (faseAtual != null) faseAtual.encerrar();
+        int recursosIniciais = switch (gerenciadorDeSaves.getDificuldade(slotAtual)) {
+            case "FÁCIL" -> 150;
+            case "DIFÍCIL" -> 75;
+            default -> 100;
+        };
+        faseAtual = new FaseInicial(larguraCenario, alturaCenario, recursosIniciais,
+                preferencias, () -> {
+                    pagina = Pagina.SAVES;
+                    mostrarSaves();
+                });
+        menuPrincipal.setSpacing(0);
+        menuPrincipal.getChildren().setAll(faseAtual.getRaiz());
+        botoesMenu = List.of();
     }
 
     private void mostrarOpcoes() {
@@ -303,17 +499,62 @@ public class AlterFX {
         Button controles = botaoDinamico("BotaoGenerico.png", "CONTROLES");
         Button conta = botaoDinamico("BotaoGenerico.png", "CONTA E PVP");
         Button ranking = botaoDinamico("BotaoGenerico.png", "RANKING INFINITO");
+        Button audio = botaoDinamico("BotaoGenerico.png", "ÁUDIO");
+        Button telaCheia = botaoDinamico("BotaoGenerico.png",
+                "TELA CHEIA: " + (preferencias.isTelaCheia() ? "SIM" : "NÃO"));
         Button voltar = botaoDinamico("BotaoGenerico.png", "VOLTAR");
         teclado.setOnAction(evento -> mostrarTecladoMouse());
         controles.setOnAction(evento -> mostrarControles());
         conta.setOnAction(evento -> mostrarConta());
         ranking.setOnAction(evento -> mostrarRanking());
+        audio.setOnAction(evento -> mostrarAudio());
+        telaCheia.setOnAction(evento -> {
+            preferencias.setTelaCheia(!preferencias.isTelaCheia());
+            if (menuPrincipal.getScene() != null
+                    && menuPrincipal.getScene().getWindow() instanceof Stage stage) {
+                stage.setFullScreen(preferencias.isTelaCheia());
+            }
+            mostrarOpcoes();
+        });
         voltar.setOnAction(evento -> mostrarMenu());
-        registrarBotoes(teclado, controles, conta, ranking, voltar);
-        VBox opcoes = new VBox(3, teclado, controles, conta, ranking, voltar);
+        VBox opcoes = new VBox(2, teclado, controles, conta, ranking, audio, telaCheia, voltar);
         opcoes.setAlignment(Pos.CENTER);
         menuPrincipal.getChildren().setAll(titulo, cabecalho, criarPainel(opcoes));
-        registrarBotoes(teclado, controles, conta, ranking, voltar);
+        registrarBotoes(teclado, controles, conta, ranking, audio, telaCheia, voltar);
+    }
+
+    private void mostrarAudio() {
+        pagina = Pagina.AUDIO;
+        menuPrincipal.setSpacing(8);
+        Label cabecalho = criarTituloSecao("ÁUDIO");
+        Label volume = criarTexto("Volume da música: " + Math.round(musica.getVolume() * 100) + "%");
+        Label estado = criarTexto("Música: " + (musica.isMutada() ? "mutada" : "tocando"));
+        Button diminuir = botaoDinamico("BotaoGenerico.png", "VOLUME - 5%");
+        Button aumentar = botaoDinamico("BotaoGenerico.png", "VOLUME + 5%");
+        Button mutar = botaoDinamico("BotaoGenerico.png",
+                musica.isMutada() ? "ATIVAR MÚSICA" : "MUTAR MÚSICA");
+        Button reiniciar = botaoDinamico("BotaoGenerico.png", "REINICIAR MÚSICA");
+        Button voltar = botaoDinamico("BotaoGenerico.png", "VOLTAR");
+        diminuir.setOnAction(evento -> alterarVolumeMusica(-0.05));
+        aumentar.setOnAction(evento -> alterarVolumeMusica(0.05));
+        mutar.setOnAction(evento -> {
+            musica.setMutada(!musica.isMutada());
+            mostrarAudio();
+        });
+        reiniciar.setOnAction(evento -> {
+            musica.reiniciar();
+            mostrarAudio();
+        });
+        voltar.setOnAction(evento -> voltarPagina());
+        VBox conteudo = new VBox(7, volume, diminuir, aumentar, estado, mutar, reiniciar, voltar);
+        conteudo.setAlignment(Pos.CENTER);
+        menuPrincipal.getChildren().setAll(titulo, cabecalho, criarPainel(conteudo));
+        registrarBotoes(diminuir, aumentar, mutar, reiniciar, voltar);
+    }
+
+    private void alterarVolumeMusica(double delta) {
+        musica.setVolume(musica.getVolume() + delta);
+        mostrarAudio();
     }
 
     private void mostrarTecladoMouse() {
@@ -335,8 +576,10 @@ public class AlterFX {
         voltar.setOnAction(evento -> voltarPagina());
         aviso.setText("Clique num comando e pressione a nova tecla.");
         registrarBotoes(cima, baixo, confirmar, voltarTecla, botaoDireito, voltar);
-        menuPrincipal.getChildren().setAll(titulo, cabecalho, cima, baixo, confirmar,
-            voltarTecla, dicaMouse, botaoDireito, aviso, voltar);
+        VBox conteudo = new VBox(6, cima, baixo, confirmar, voltarTecla,
+                dicaMouse, botaoDireito, aviso, voltar);
+        conteudo.setAlignment(Pos.CENTER);
+        menuPrincipal.getChildren().setAll(titulo, cabecalho, criarPainel(conteudo));
     }
 
     private Button botaoTecla(AcaoTeclado acao) {
@@ -500,8 +743,15 @@ public class AlterFX {
 
     private void voltarPagina() {
         teclaCaptura = null;
-        if (pagina == Pagina.CATEGORIAS) {
+        if (pagina == Pagina.FASE) {
+            if (faseAtual != null) faseAtual.encerrar();
+            mostrarSaves();
+        } else if (pagina == Pagina.SAVES || pagina == Pagina.CATEGORIAS) {
             mostrarMenu();
+        } else if (pagina == Pagina.HISTORIA) {
+            mostrarSaves();
+        } else if (pagina == Pagina.DIFICULDADE) {
+            mostrarHistoria(slotAtual);
         } else if (pagina != Pagina.MENU) {
             mostrarOpcoes();
         }
@@ -540,11 +790,16 @@ public class AlterFX {
 
     private enum Pagina {
         MENU,
+        SAVES,
+        HISTORIA,
+        DIFICULDADE,
+        AUDIO,
         CATEGORIAS,
         TECLADO_MOUSE,
         CONTROLES,
         CONTA,
-        RANKING
+        RANKING,
+        FASE
     }
 
     private void atualizarDestaque() {
