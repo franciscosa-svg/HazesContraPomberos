@@ -2,6 +2,7 @@ package br.com.programandofodacci.hazescontrapomberos.utils;
 
 import br.com.programandofodacci.hazescontrapomberos.models.Planta;
 import br.com.programandofodacci.hazescontrapomberos.models.Disparajao;
+import br.com.programandofodacci.hazescontrapomberos.models.NozDoParana;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -15,7 +16,9 @@ import javafx.scene.layout.StackPane;
 public final class CartaoPlanta extends Button {
     private static final String IMGS = "/br/com/programandofodacci/hazescontrapomberos/imagens/";
     private final Rectangle preenchimentoRecarga = new Rectangle(64, 0,
-            Color.color(0.04, 0.06, 0.04, 0.68));
+            Color.color(0.75, 0.08, 0.05, 0.68));
+    private final Rectangle preenchimentoSemRecursos = new Rectangle(64, 64,
+            Color.color(0.03, 0.04, 0.03, 0.48));
 
     public CartaoPlanta(Planta planta, Runnable aoSelecionar) {
         ImageView moldura = new ImageView(new Image(
@@ -29,6 +32,8 @@ public final class CartaoPlanta extends Button {
             imagemPlanta = SpriteAcaiZeiro.imagem();
         } else if (planta instanceof Disparajao) {
             imagemPlanta = SpriteDisparajao.planta();
+        } else if (planta instanceof NozDoParana noz) {
+            imagemPlanta = SpriteNoz.imagem(noz.getEstagioSprite());
         } else {
             imagemPlanta = new Image(getClass().getResourceAsStream(IMGS + planta.getImg()));
         }
@@ -42,7 +47,10 @@ public final class CartaoPlanta extends Button {
         custo.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: black;");
         preenchimentoRecarga.setMouseTransparent(true);
         preenchimentoRecarga.setVisible(false);
-        StackPane conteudo = new StackPane(moldura, icone, custo, preenchimentoRecarga);
+        preenchimentoSemRecursos.setMouseTransparent(true);
+        preenchimentoSemRecursos.setVisible(false);
+        StackPane conteudo = new StackPane(moldura, icone, preenchimentoSemRecursos,
+                preenchimentoRecarga, custo);
         StackPane.setAlignment(icone, Pos.TOP_CENTER);
         icone.setTranslateY(1);
         StackPane.setAlignment(custo, Pos.BOTTOM_CENTER);
@@ -59,5 +67,10 @@ public final class CartaoPlanta extends Button {
         preenchimentoRecarga.setHeight(altura);
         preenchimentoRecarga.setTranslateY(altura / 2 - 32);
         preenchimentoRecarga.setVisible(altura > 0);
+    }
+
+    /** Escurece o cartÃ£o quando faltam recursos para plantar a espÃ©cie. */
+    public void setRecursosSuficientes(boolean suficientes) {
+        preenchimentoSemRecursos.setVisible(!suficientes);
     }
 }

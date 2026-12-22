@@ -3,6 +3,7 @@ package br.com.programandofodacci.hazescontrapomberos.controllers;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,8 +18,9 @@ import java.util.prefs.Preferences;
 public final class GerenciadorDeSaves {
     public static final int TOTAL_SLOTS = 5;
     private static final Path ARQUIVO = Path.of(System.getProperty("user.dir"), "saves.json");
-    private static final Path ARQUIVO_TEMPORARIO = ARQUIVO.resolveSibling("saves.json.tmp");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Object TRAVA_SALVAMENTO = new Object();
+    private static final int TENTATIVAS_DE_SALVAMENTO = 3;
     private final SaveFile arquivo;
 
     public GerenciadorDeSaves() {
@@ -67,10 +69,28 @@ public final class GerenciadorDeSaves {
     }
 
     public void salvarProgresso(int slot, int onda, int recursos, String plantas) {
+        salvarProgresso(slot, onda, recursos, plantas, null, null, null);
+    }
+
+    public void salvarProgresso(int slot, int onda, int recursos, String plantas,
+            Integer dinheiro, Integer nivelAcai, Integer nivelDisparajao) {
         SaveSlot dados = obter(slot);
         dados.onda = Math.max(1, onda);
         dados.recursos = Math.max(0, recursos);
         dados.plantas = plantas == null ? "" : plantas;
+        if (dinheiro != null) dados.dinheiro = Math.max(0, dinheiro);
+        if (nivelAcai != null) dados.nivelAcai = limitarNivel(nivelAcai);
+        if (nivelDisparajao != null) dados.nivelDisparajao = limitarNivel(nivelDisparajao);
+        salvarArquivo();
+    }
+
+    public void salvarProgresso(int slot, int onda, int recursos, String plantas,
+            int dinheiro, String niveisVida, String niveisProducao, String niveisDisparo) {
+        salvarProgresso(slot, onda, recursos, plantas, dinheiro, null, null);
+        SaveSlot dados = obter(slot);
+        dados.niveisVida = niveisVida;
+        dados.niveisProducao = niveisProducao;
+        dados.niveisDisparo = niveisDisparo;
         salvarArquivo();
     }
 
@@ -94,6 +114,31 @@ public final class GerenciadorDeSaves {
         return plantas == null ? "" : plantas;
     }
 
+    public int getDinheiro(int slot, int padrao) {
+        Integer dinheiro = obter(slot).dinheiro;
+        return Math.max(0, dinheiro == null ? padrao : dinheiro);
+    }
+
+    public int getNivelAcai(int slot) {
+        return limitarNivel(obter(slot).nivelAcai);
+    }
+
+    public int getNivelDisparajao(int slot) {
+        return limitarNivel(obter(slot).nivelDisparajao);
+    }
+
+    public String getNiveisVida(int slot) {
+        return obter(slot).niveisVida;
+    }
+
+    public String getNiveisProducao(int slot) {
+        return obter(slot).niveisProducao;
+    }
+
+    public String getNiveisDisparo(int slot) {
+        return obter(slot).niveisDisparo;
+    }
+
     public void excluir(int slot) {
         validarSlot(slot);
         arquivo.slots.set(slot - 1, new SaveSlot(slot));
@@ -102,6 +147,26 @@ public final class GerenciadorDeSaves {
 
     public Path getCaminhoArquivo() {
         return ARQUIVO;
+    }
+
+    /** Moeda de rebirth compartilhada entre slots e preservada ao excluir um save. */
+    public int getMoedasRebirth() {
+        return Math.max(0, arquivo.moedasRebirth);
+    }
+
+    public void adicionarMoedasRebirth(int quantidade) {
+        if (quantidade <= 0) return;
+        arquivo.moedasRebirth = Math.max(0, arquivo.moedasRebirth) + quantidade;
+        salvarArquivo();
+    }
+
+    public int getNivelUpgradeAcai(int slot) { return Math.max(0, Math.min(10, obter(slot).nivelUpgradeAcai)); }
+    public int getNivelUpgradeDisparajao(int slot) { return Math.max(0, Math.min(10, obter(slot).nivelUpgradeDisparajao)); }
+    public void setNiveisUpgrade(int slot, int acai, int disparajao) {
+        SaveSlot dados = obter(slot);
+        dados.nivelUpgradeAcai = Math.max(0, Math.min(10, acai));
+        dados.nivelUpgradeDisparajao = Math.max(0, Math.min(10, disparajao));
+        salvarArquivo();
     }
 
     private SaveSlot obter(int slot) {
@@ -170,17 +235,51 @@ public final class GerenciadorDeSaves {
     }
 
     private static void salvarArquivo(SaveFile dados) {
-        try {
-            Files.createDirectories(ARQUIVO.getParent());
-            Files.writeString(ARQUIVO_TEMPORARIO, GSON.toJson(dados), StandardCharsets.UTF_8);
+        synchronized (TRAVA_SALVAMENTO) {
+            Path temporario = null;
             try {
-                Files.move(ARQUIVO_TEMPORARIO, ARQUIVO,
-                        StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException naoAtomico) {
-                Files.move(ARQUIVO_TEMPORARIO, ARQUIVO, StandardCopyOption.REPLACE_EXISTING);
+                Files.createDirectories(ARQUIVO.getParent());
+                temporario = Files.createTempFile(ARQUIVO.getParent(), "saves-", ".tmp");
+                Files.writeString(temporario, GSON.toJson(dados), StandardCharsets.UTF_8);
+
+                IOException ultimaFalha = null;
+                for (int tentativa = 0; tentativa < TENTATIVAS_DE_SALVAMENTO; tentativa++) {
+                    try {
+                        moverArquivoTemporario(temporario);
+                        return;
+                    } catch (IOException erro) {
+                        ultimaFalha = erro;
+                        if (tentativa + 1 < TENTATIVAS_DE_SALVAMENTO) {
+                            try {
+                                Thread.sleep(100L * (tentativa + 1));
+                            } catch (InterruptedException interrompido) {
+                                Thread.currentThread().interrupt();
+                                throw new IOException("Salvamento interrompido.", interrompido);
+                            }
+                        }
+                    }
+                }
+                throw ultimaFalha;
             }
-        } catch (IOException erro) {
-            throw new IllegalStateException("Não foi possível salvar " + ARQUIVO + ".", erro);
+            catch (IOException erro) {
+                if (temporario != null) {
+                    try {
+                        Files.deleteIfExists(temporario);
+                    } catch (IOException falhaAoLimpar) {
+                        erro.addSuppressed(falhaAoLimpar);
+                    }
+                }
+                throw new IllegalStateException("Não foi possível salvar " + ARQUIVO + ".", erro);
+            }
+        }
+    }
+
+    private static void moverArquivoTemporario(Path temporario) throws IOException {
+        try {
+            Files.move(temporario, ARQUIVO,
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException naoSuportado) {
+            Files.move(temporario, ARQUIVO, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -190,8 +289,13 @@ public final class GerenciadorDeSaves {
         }
     }
 
+    private static int limitarNivel(int nivel) {
+        return Math.max(0, Math.min(10, nivel));
+    }
+
     private static final class SaveFile {
         int versao = 1;
+        int moedasRebirth;
         List<SaveSlot> slots = new ArrayList<>();
     }
 
@@ -202,7 +306,15 @@ public final class GerenciadorDeSaves {
         String dificuldade = "";
         int onda = 1;
         int recursos;
+        Integer dinheiro;
+        int nivelAcai;
+        int nivelDisparajao;
+        String niveisVida;
+        String niveisProducao;
+        String niveisDisparo;
         String plantas;
+        int nivelUpgradeAcai;
+        int nivelUpgradeDisparajao;
 
         SaveSlot() { }
 

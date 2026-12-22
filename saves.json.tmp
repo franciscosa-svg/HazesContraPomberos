@@ -1,0 +1,62 @@
+{
+  "versao": 1,
+  "moedasRebirth": 2,
+  "slots": [
+    {
+      "numero": 1,
+      "criadoEm": "2026-12-21T23:37:58.049952500Z",
+      "apelido": "doador de boga",
+      "dificuldade": "DIFÍCIL",
+      "onda": 1,
+      "recursos": 0,
+      "nivelAcai": 0,
+      "nivelDisparajao": 0,
+      "nivelUpgradeAcai": 0,
+      "nivelUpgradeDisparajao": 0
+    },
+    {
+      "numero": 2,
+      "apelido": "Jogador",
+      "dificuldade": "",
+      "onda": 1,
+      "recursos": 0,
+      "nivelAcai": 0,
+      "nivelDisparajao": 0,
+      "nivelUpgradeAcai": 0,
+      "nivelUpgradeDisparajao": 0
+    },
+    {
+      "numero": 3,
+      "apelido": "Jogador",
+      "dificuldade": "",
+      "onda": 1,
+      "recursos": 0,
+      "nivelAcai": 0,
+      "nivelDisparajao": 0,
+      "nivelUpgradeAcai": 0,
+      "nivelUpgradeDisparajao": 0
+    },
+    {
+      "numero": 4,
+      "apelido": "Jogador",
+      "dificuldade": "",
+      "onda": 1,
+      "recursos": 0,
+      "nivelAcai": 0,
+      "nivelDisparajao": 0,
+      "nivelUpgradeAcai": 0,
+      "nivelUpgradeDisparajao": 0
+    },
+    {
+      "numero": 5,
+      "apelido": "Jogador",
+      "dificuldade": "",
+      "onda": 1,
+      "recursos": 0,
+      "nivelAcai": 0,
+      "nivelDisparajao": 0,
+      "nivelUpgradeAcai": 0,
+      "nivelUpgradeDisparajao": 0
+    }
+  ]
+}

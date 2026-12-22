@@ -32,6 +32,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -77,6 +78,7 @@ public class AlterFX {
     private int slotAtual;
     private final Map<String, Label> indicadoresControle = new HashMap<>();
     private FaseInicial faseAtual;
+    private Stage stageAtual;
 
     public Button botaoDinamico(String image, String texto) {
         Image img = new Image(getClass().getResourceAsStream(IMGS + image));
@@ -118,13 +120,16 @@ public class AlterFX {
         this.controle.setZonaMorta(preferencias.getZonaMortaControle());
         menuPrincipal.sceneProperty().addListener((observavel, anterior, cena) -> {
             if (cena != null) {
+                cena.addEventFilter(KeyEvent.KEY_PRESSED, this::tratarAtalhoTelaCheia);
                 cena.windowProperty().addListener((obsJanela, janelaAnterior, janela) -> {
                     if (janela instanceof Stage stage) {
-                        stage.setFullScreen(preferencias.isTelaCheia());
+                        stageAtual = stage;
+                        stage.setFullScreen(false);
                     }
                 });
                 if (cena.getWindow() instanceof Stage stage) {
-                    stage.setFullScreen(preferencias.isTelaCheia());
+                    stageAtual = stage;
+                    stage.setFullScreen(false);
                 }
             }
         });
@@ -132,6 +137,16 @@ public class AlterFX {
         menuPrincipal.addEventFilter(KeyEvent.KEY_PRESSED, this::tratarTecla);
         menuPrincipal.addEventFilter(MouseEvent.MOUSE_PRESSED, this::tratarMouse);
         mostrarMenu();
+    }
+
+    private void tratarAtalhoTelaCheia(KeyEvent evento) {
+        if (evento.getCode() != KeyCode.F11 || stageAtual == null) return;
+        boolean entrarEmTelaCheia = !stageAtual.isFullScreen();
+        if (entrarEmTelaCheia) {
+            stageAtual.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+        }
+        stageAtual.setFullScreen(entrarEmTelaCheia);
+        evento.consume();
     }
 
     private void tratarTecla(KeyEvent evento) {
@@ -503,11 +518,7 @@ public class AlterFX {
         // Fases encerradas já salvaram ao sair. Não chamar encerrar de novo:
         // o slot antigo pode ter sido excluído e reutilizado desde então.
         faseAtual = null;
-        int recursosIniciais = switch (gerenciadorDeSaves.getDificuldade(slotAtual)) {
-            case "FÁCIL" -> 250;
-            case "DIFÍCIL" -> 175;
-            default -> 200;
-        };
+        int recursosIniciais = 0;
         faseAtual = new FaseInicial(larguraCenario, alturaCenario, recursosIniciais,
                 preferencias, gerenciadorDeSaves, slotAtual, () -> {
                     faseAtual = null;
@@ -528,27 +539,18 @@ public class AlterFX {
         Button conta = botaoDinamico("BotaoGenerico.png", "CONTA E PVP");
         Button ranking = botaoDinamico("BotaoGenerico.png", "RANKING INFINITO");
         Button audio = botaoDinamico("BotaoGenerico.png", "ÁUDIO");
-        Button telaCheia = botaoDinamico("BotaoGenerico.png",
-                "TELA CHEIA: " + (preferencias.isTelaCheia() ? "SIM" : "NÃO"));
+        Label telaCheia = criarTexto("TELA CHEIA: PRESSIONE F11");
         Button voltar = botaoDinamico("BotaoGenerico.png", "VOLTAR");
         teclado.setOnAction(evento -> mostrarTecladoMouse());
         controles.setOnAction(evento -> mostrarControles());
         conta.setOnAction(evento -> mostrarConta());
         ranking.setOnAction(evento -> mostrarRanking());
         audio.setOnAction(evento -> mostrarAudio());
-        telaCheia.setOnAction(evento -> {
-            preferencias.setTelaCheia(!preferencias.isTelaCheia());
-            if (menuPrincipal.getScene() != null
-                    && menuPrincipal.getScene().getWindow() instanceof Stage stage) {
-                stage.setFullScreen(preferencias.isTelaCheia());
-            }
-            mostrarOpcoes();
-        });
         voltar.setOnAction(evento -> mostrarMenu());
         VBox opcoes = new VBox(2, teclado, controles, conta, ranking, audio, telaCheia, voltar);
         opcoes.setAlignment(Pos.CENTER);
         menuPrincipal.getChildren().setAll(titulo, cabecalho, criarPainel(opcoes));
-        registrarBotoes(teclado, controles, conta, ranking, audio, telaCheia, voltar);
+        registrarBotoes(teclado, controles, conta, ranking, audio, voltar);
     }
 
     private void mostrarAudio() {

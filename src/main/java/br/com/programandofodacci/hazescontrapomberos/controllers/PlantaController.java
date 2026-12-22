@@ -101,6 +101,13 @@ public final class PlantaController {
         recursos += quantidade;
     }
 
+    public boolean gastarRecursos(int quantidade) {
+        if (quantidade < 0) throw new IllegalArgumentException("O gasto não pode ser negativo.");
+        if (recursos < quantidade) return false;
+        recursos -= quantidade;
+        return true;
+    }
+
     /** Restaura um ponto de controle e limpa o tabuleiro da tentativa atual. */
     public void restaurarEstado(int recursosRestaurados) {
         for (int linha = 0; linha < LINHAS; linha++) {

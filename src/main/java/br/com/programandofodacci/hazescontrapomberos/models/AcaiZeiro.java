@@ -8,6 +8,7 @@ public final class AcaiZeiro extends Planta {
     public static final int VIDA_BASE = 100;
     public static final int COOLDOWN_PLANTIO_SEGUNDOS = 20;
     public static final int INTERVALO_GERACAO_SEGUNDOS = 24;
+    private int nivelProducao;
 
     public AcaiZeiro() {
         super("Açaizeiro", VIDA_BASE, CUSTO, "acaiZeiro.png", 0, 0,
@@ -15,7 +16,7 @@ public final class AcaiZeiro extends Planta {
     }
 
     public Acai gerarAcai() {
-        return new Acai();
+        return new Acai(getValorAcaiGerado());
     }
 
     public int getIntervaloGeracaoSegundos() {
@@ -23,7 +24,20 @@ public final class AcaiZeiro extends Planta {
     }
 
     public int getValorAcaiGerado() {
-        return Acai.VALOR;
+        return Acai.VALOR + nivelProducao * 5;
+    }
+
+    public void aplicarNivel(int novoNivel) {
+        level = Math.max(0, Math.min(levelMAX, novoNivel));
+        vida = VIDA_BASE + level * 5;
+    }
+
+    public int getNivelProducao() {
+        return nivelProducao;
+    }
+
+    public void aplicarNivelProducao(int novoNivel) {
+        nivelProducao = Math.max(0, Math.min(levelMAX, novoNivel));
     }
 
     @Override
@@ -32,6 +46,8 @@ public final class AcaiZeiro extends Planta {
         copia.level = level;
         copia.custoLevel = custoLevel;
         copia.levelMAX = levelMAX;
+        copia.vida = VIDA_BASE + level * 5;
+        copia.nivelProducao = nivelProducao;
         copia.ativa = ativa;
         return copia;
     }
